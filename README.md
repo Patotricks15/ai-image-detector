@@ -5,6 +5,8 @@ It implements the HoraLab v2 methodology (Instituto da Hora), which looks for ph
 statistical traces that diffusion models, VAEs, cameras and JPEG leave in an image. It also
 includes a reproducible experiment on real photos vs AI images from Wikimedia Commons.
 
+Companion projects, same design: [ai-speech-detector](https://github.com/Patotricks15/ai-speech-detector) · [ai-music-detector](https://github.com/Patotricks15/ai-music-detector)
+
 Each of the 14 signals is an independent, pure function. All of them run in parallel on a shared
 precomputed context, and their scores are combined into a final verdict: **Real / Inconclusive / AI**.
 
