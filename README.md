@@ -54,7 +54,7 @@ Each signal returns its raw `value`, a `score ∈ [0, 1]` (1 = AI, `None` = not 
 - **Batched phase correlation** (FFT over all tiles at once) for sub-pixel CA estimation.
 - **Parallelism:**
   - signals of one image run in a `ThreadPoolExecutor` (NumPy releases the GIL);
-  - batches of images run in a `ProcessPoolExecutor`;
+  - batches of images run in a `ProcessPoolExecutor`, with scipy.fft limited to 1 thread per worker to avoid oversubscription;
   - a failing signal degrades to "not applicable" instead of breaking the verdict.
 - **Pure-NumPy logistic calibrator** (Newton/IRLS). It learns each signal's weight and direction from labelled data and can be saved to and loaded from JSON.
 
@@ -63,7 +63,7 @@ Measured on a 14-core machine (100 images, up to 40 MP each):
 | | |
 |---|---|
 | sequential | ~500 ms / image |
-| process batch | ~110–185 ms / image (~3–5× speedup) |
+| process batch | ~110–210 ms / image (~3–5× speedup, depending on machine load) |
 | peak memory | ~100 MiB / image (the full 40 MP image as float64 RGB would be ~1 GiB) |
 
 The bottleneck is JPEG decoding. Each signal takes 1–60 ms, so threading inside one image gains little (~1.0×).
@@ -131,7 +131,7 @@ The notebook (already executed, with all outputs) contains:
 | Calibrated (CV) — all pixel signals | 0.75 |
 | Calibrated (CV) — pixel + metadata | 0.97 |
 | Social-network simulation, calibrated (CV), pixel | 0.60 |
-| Trained on originals → tested on social simulation | 0.36 |
+| Trained on originals → tested on social simulation (CV: no image in both train and test) | 0.34 |
 
 ![Raw value distributions per class](docs/raw_distributions.png)
 

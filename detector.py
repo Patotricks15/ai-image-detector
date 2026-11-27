@@ -34,6 +34,7 @@ EPS = 1e-8
 CROP = 1024           # max side of the analysed central crop
 PATCH = 32            # patch size for D1/D2/D6/PRNU
 CORNER = 256          # corner tiles (original frame) for chromatic aberration
+FFT_WORKERS = -1      # scipy.fft threads; batch workers set 1 to avoid oversubscription
 
 
 # Thresholds ("typically real" value, "typically AI" value) used by ramp().
@@ -232,7 +233,7 @@ def build_context(path: str | Path, crop: int = CROP) -> Context:
     noise_gray = lw[0] * noise[0] + lw[1] * noise[1] + lw[2] * noise[2]
 
     win = (np.hanning(h8).astype(np.float32)[:, None] * np.hanning(w8).astype(np.float32)[None, :])
-    spec = sfft.fftshift(sfft.fft2((gray - gray.mean()) * win, workers=-1))
+    spec = sfft.fftshift(sfft.fft2((gray - gray.mean()) * win, workers=FFT_WORKERS))
     power = (spec.real ** 2 + spec.imag ** 2).astype(np.float32)
     del spec
     ri, cnt = radius_index(h8, w8)
@@ -472,9 +473,9 @@ def _subpixel_shift(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Sub-pixel shift (dy,dx) of b relative to a, for N tiles at once (batched FFT)."""
     a = a - a.mean(axis=(1, 2), keepdims=True)
     b = b - b.mean(axis=(1, 2), keepdims=True)
-    fa, fb = sfft.rfft2(a, workers=-1), sfft.rfft2(b, workers=-1)
+    fa, fb = sfft.rfft2(a, workers=FFT_WORKERS), sfft.rfft2(b, workers=FFT_WORKERS)
     cross = fb * np.conj(fa)
-    xc = sfft.irfft2(cross / (np.abs(cross) + EPS), s=a.shape[1:], workers=-1)
+    xc = sfft.irfft2(cross / (np.abs(cross) + EPS), s=a.shape[1:], workers=FFT_WORKERS)
     n, h, w = xc.shape
     idx = xc.reshape(n, -1).argmax(axis=1)
     py, px = np.divmod(idx, w)
@@ -739,6 +740,8 @@ def analyze(path: str | Path, parallel: bool = True, use_metadata: bool = True,
 
 
 def _batch_worker(args) -> Result:
+    global FFT_WORKERS
+    FFT_WORKERS = 1                # one process per core already saturates the CPU
     path, use_metadata, crop = args
     return analyze(path, parallel=False, use_metadata=use_metadata, crop=crop)
 
