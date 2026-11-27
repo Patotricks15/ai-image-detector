@@ -1,0 +1,9 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# dataset images (re-download with download_dataset.py); keep the manifest
+data/*
+!data/manifest.csv
